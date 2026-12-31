@@ -1,5 +1,6 @@
 // Button Kings entrypoint: assemble the dossier the make.fun scorer checks.
-// Copies game/ and screenshots/ into OUTPUT_DIR, then writes dossier.json
+// Copies game/ and screenshots/ into MAKEFUN_OUTPUT_DIR (or OUTPUT_DIR),
+// then writes dossier.json
 // with the vendored kit library so the handed-in bytes match the scorer's.
 //
 // The caps below are the bounty's own gate values, read from the kit library
@@ -18,14 +19,17 @@ const SCORER_CAPS = {
 };
 const MAX_DOSSIER_BYTES = 1536 * 1024; // 1.5 MiB hand-in ceiling
 
-const outputDir = process.env.OUTPUT_DIR ?? '/output';
+const outputDir = process.env.MAKEFUN_OUTPUT_DIR || process.env.OUTPUT_DIR || '/output';
 mkdirSync(outputDir, { recursive: true });
 // Start from a clean copy so a deleted game file cannot linger in the
 // dossier from an earlier run into the same output directory.
+// Sources resolve relative to this program, not the cwd: the scorer runs
+// `node /bot/main.ts` from `/`, where bare 'game'/'screenshots' don't exist.
 for (const part of ['game', 'screenshots']) {
   rmSync(join(outputDir, part), { recursive: true, force: true });
-  cpSync(part, join(outputDir, part), { recursive: true });
 }
+cpSync(new URL('./game', import.meta.url), join(outputDir, 'game'), { recursive: true });
+cpSync(new URL('./screenshots', import.meta.url), join(outputDir, 'screenshots'), { recursive: true });
 
 const dossier = buildDossier(outputDir, SCORER_CAPS);
 if (dossier.length === 0) {
